@@ -112,7 +112,7 @@ body {
 .main-content {
     flex: 1;
     display: grid;
-    grid-template-columns: 270px minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: var(--library-width, 270px) var(--editor-width, minmax(0, 1fr)) var(--preview-width, minmax(0, 1fr));
     gap: 1.25rem;
     padding: 1.25rem;
 }
@@ -719,6 +719,103 @@ a.logo {
     width: 100%;
     height: 8px;
     accent-color: var(--primary-color);
+}
+
+/* ---------- Collapsible views ---------- */
+
+.library-collapsed { --library-width: 56px; }
+.editor-collapsed { --editor-width: 56px; }
+.preview-collapsed { --preview-width: 56px; }
+.editor-collapsed.preview-collapsed { --library-width: minmax(0, 1fr); }
+
+.panel-arrow {
+    font-size: 1.3rem;
+    line-height: 1;
+}
+
+.panel-collapse {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 8px;
+    background: var(--surface-light);
+    color: var(--text-primary);
+    cursor: pointer;
+}
+
+.panel-collapse:hover:not(:disabled) {
+    background: var(--border);
+}
+
+.panel-collapse:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.library .word-count {
+    margin-left: auto;
+}
+
+.main-content .panel.collapsed {
+    padding: 0;
+}
+
+.panel.collapsed > :not(.panel-strip) {
+    display: none;
+}
+
+.panel-strip {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.5rem 0;
+    border: none;
+    border-radius: inherit;
+    background: none;
+    color: var(--text-primary);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.panel-strip:hover {
+    background: var(--surface-light);
+}
+
+.panel-strip:focus-visible {
+    outline-offset: -4px;
+}
+
+.panel-strip-label {
+    writing-mode: vertical-rl;
+}
+
+/* Stacked on small screens, so a collapsed view is a short bar instead. */
+@media (max-width: 1100px) {
+    .panel-strip {
+        flex-direction: row;
+        padding: 0.9rem 1rem;
+    }
+
+    .panel-strip-label {
+        writing-mode: horizontal-tb;
+    }
+
+    .panel-arrow {
+        transform: rotate(90deg);
+    }
+
+    .preview-container .panel-arrow {
+        transform: rotate(-90deg);
+    }
+
+    .panel-strip .panel-arrow {
+        order: 1;
+        margin-left: auto;
+    }
 }
 
 /* ---------- PDF layout (off screen, never visible) ---------- */

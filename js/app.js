@@ -7,6 +7,7 @@
         word: ['vendor/docx.iife.js', 'js/export-word.js'],
         zip: ['vendor/fflate.umd.js']
     };
+    const VIEWS = ['library', 'editor', 'preview'];
     const $ = (id) => document.getElementById(id);
     const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -65,12 +66,14 @@
             this.dropZone = $('dropZone');
             this.list = $('docList');
             this.search = $('docSearch');
+            this.collapsed = new Set();
             this.exportButtons = [$('exportPdf'), $('exportWord'), $('exportAll')];
         }
 
         async init() {
             this.setupEvents();
             this.setupDragAndDrop();
+            this.restoreViews();
             await this.store.init();
             this.docs = await this.store.all();
             let last = null;
@@ -113,6 +116,11 @@
             const doc = this.add('Untitled', '');
             this.search.value = '';
             this.select(doc.id);
+            this.focusName();
+        }
+
+        focusName() {
+            this.setCollapsed('editor', false);
             this.nameInput.focus();
             this.nameInput.select();
         }
@@ -428,7 +436,11 @@
                     .toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
                 if (doc.id === this.currentId) openBtn.setAttribute('aria-current', 'true');
                 key(openBtn, 'open');
-                openBtn.addEventListener('click', () => this.select(doc.id));
+                openBtn.addEventListener('click', () => {
+                    this.select(doc.id);
+                    // With only the list open there would be nowhere to see the document.
+                    if (this.collapsed.has('editor') && this.collapsed.has('preview')) this.setCollapsed('editor', false);
+                });
 
                 const action = (name, label, run, disabled) => {
                     const btn = part(name);
@@ -442,8 +454,7 @@
                 action('down', 'Move down', () => this.move(doc.id, 1), query || position === this.docs.length - 1);
                 action('rename', 'Rename', () => {
                     this.select(doc.id);
-                    this.nameInput.focus();
-                    this.nameInput.select();
+                    this.focusName();
                 });
                 action('delete', 'Delete', () => this.remove([doc.id]));
                 return row;
@@ -479,6 +490,37 @@
             const text = this.editor.value.trim();
             const words = text ? text.split(/\s+/).length : 0;
             $('wordCount').textContent = `${plural(words, 'word')} • ${plural(text.length, 'character')}`;
+        }
+
+        /* ---------- Collapsible views ---------- */
+
+        restoreViews() {
+            let saved = [];
+            try { saved = (localStorage.getItem('mdviewer.collapsed') || '').split(','); } catch (e) { /* blocked */ }
+            this.collapsed = new Set(VIEWS.filter((v) => saved.includes(v)));
+            if (this.collapsed.size === VIEWS.length) this.collapsed.clear();
+            this.renderViews();
+        }
+
+        /* One view always stays open. */
+        setCollapsed(view, collapse) {
+            if (collapse === this.collapsed.has(view)) return;
+            if (collapse && this.collapsed.size === VIEWS.length - 1) return;
+            if (collapse) this.collapsed.add(view); else this.collapsed.delete(view);
+            try { localStorage.setItem('mdviewer.collapsed', [...this.collapsed].join(',')); } catch (e) { /* blocked */ }
+            this.renderViews();
+        }
+
+        renderViews() {
+            const lastOpen = this.collapsed.size === VIEWS.length - 1;
+            VIEWS.forEach((view) => {
+                const collapsed = this.collapsed.has(view);
+                const panel = document.querySelector(`[data-view="${view}"]`);
+                panel.classList.toggle('collapsed', collapsed);
+                panel.parentElement.classList.toggle(`${view}-collapsed`, collapsed);
+                panel.querySelector('[data-expand]').hidden = !collapsed;
+                panel.querySelector('[data-collapse]').disabled = lastOpen && !collapsed;
+            });
         }
 
         /* ---------- Status ---------- */
@@ -535,6 +577,12 @@
             });
             [$('newDoc'), $('newDocEmpty')].forEach((b) => b.addEventListener('click', () => this.createDocument()));
             [$('openFiles'), $('openFilesEmpty')].forEach((b) => b.addEventListener('click', () => $('fileInput').click()));
+            VIEWS.forEach((view) => {
+                const collapse = document.querySelector(`[data-collapse="${view}"]`);
+                const expand = document.querySelector(`[data-expand="${view}"]`);
+                collapse.addEventListener('click', () => { this.setCollapsed(view, true); expand.focus(); });
+                expand.addEventListener('click', () => { this.setCollapsed(view, false); collapse.focus(); });
+            });
             this.search.addEventListener('input', () => this.renderList());
             $('combine').addEventListener('change', () => this.renderExportBar());
             $('deleteTicked').addEventListener('click', () => this.remove([...this.ticked]));
