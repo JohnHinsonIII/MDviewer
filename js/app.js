@@ -2,6 +2,7 @@
     'use strict';
 
     const FILE_TYPES = /\.(md|markdown|txt)$/i;
+    const SESSION_TYPE = /\.json$/i;
     const EXPORT_LIBS = {
         pdf: ['vendor/html2canvas.min.js', 'vendor/jspdf.umd.min.js', 'js/export-pdf.js'],
         word: ['vendor/docx.iife.js', 'js/export-word.js'],
@@ -97,10 +98,14 @@
             return candidate;
         }
 
+        newId() {
+            return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+        }
+
         add(name, content) {
             const now = Date.now();
             const doc = {
-                id: `${now.toString(36)}-${Math.random().toString(36).slice(2, 10)}`,
+                id: this.newId(),
                 name: this.uniqueName(name),
                 content,
                 order: this.docs.reduce((max, d) => Math.max(max, d.order), 0) + 1,
@@ -250,13 +255,23 @@
 
         /* ---------- Opening files ---------- */
 
+        pickFiles(accept) {
+            $('fileInput').accept = accept;
+            $('fileInput').click();
+        }
+
         async importFiles(fileList) {
-            const all = [...fileList];
+            const sessions = [...fileList].filter((f) => SESSION_TYPE.test(f.name));
+            const all = [...fileList].filter((f) => !SESSION_TYPE.test(f.name));
+            const badSessions = [];
+            for (const file of sessions) {
+                if (!await this.openSession(file)) badSessions.push(file.name);
+            }
             const files = all.filter((f) => FILE_TYPES.test(f.name))
                 .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
             const skipped = all.length - files.length;
             if (!files.length) {
-                if (skipped) this.showStatus('Only .md, .markdown and .txt files can be opened.', 'error');
+                if (skipped) this.showStatus('Only .md, .markdown, .txt and session .json files can be opened.', 'error');
                 return;
             }
             const added = [];
@@ -281,9 +296,140 @@
             }
             const notes = [];
             if (skipped) notes.push(`${plural(skipped, 'file')} skipped (not Markdown)`);
+            failed.push(...badSessions);
             if (failed.length) notes.push(`could not read ${failed.join(', ')}`);
             this.showStatus([`Opened ${plural(added.length, 'file')}`, ...notes].join('. '),
                 failed.length ? 'error' : 'success');
+        }
+
+        /* ---------- Sessions ---------- */
+
+        /* `synced` is the version of a document that a session file last held. It tells
+           openSession whether this browser has changes that no session file has. */
+        saveSession() {
+            if (!this.docs.length) {
+                this.showStatus('There is nothing to save yet. Open or create a document first.', 'error');
+                return;
+            }
+            const text = SessionFile.build({
+                docs: this.docs,
+                current: this.currentId,
+                ticked: [...this.ticked],
+                combine: $('combine').checked,
+                combinedName: $('combinedName').value
+            });
+            const now = new Date();
+            const two = (n) => String(n).padStart(2, '0');
+            const stamp = `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())} ${two(now.getHours())}${two(now.getMinutes())}`;
+            const name = `MDviewer session ${stamp}.json`;
+            download(new Blob([text], { type: 'application/json' }), name);
+            this.docs.forEach((d) => {
+                d.synced = d.updated;
+                this.markDirty(d);
+            });
+            this.showStatus(`Saved ${plural(this.docs.length, 'document')} to “${name}”. In your other browser, choose Open session and pick this file.`, 'success');
+        }
+
+        async openSession(file) {
+            let session;
+            try {
+                session = SessionFile.parse(await file.text());
+            } catch (error) {
+                console.error('Could not open session', file.name, error);
+                this.showStatus(`Could not open ${file.name}: ${error.message}.`, 'error');
+                return false;
+            }
+            if (!session.docs.length) {
+                this.showStatus('That session has no documents in it.', 'error');
+                return false;
+            }
+
+            const before = {
+                docs: new Map(this.docs.map((d) => [d.id, { ...d }])),
+                current: this.currentId,
+                ticked: this.ticked,
+                combine: $('combine').checked,
+                combinedName: $('combinedName').value
+            };
+            const { arranged, counts } = this.mergeSession(session.docs);
+            arranged.forEach((d, i) => { d.order = i + 1; });
+            this.docs = arranged;
+            this.docs.forEach((d) => this.markDirty(d));
+            const applied = new Map(this.docs.map((d) => [d.id, d.updated]));
+
+            this.search.value = '';
+            this.ticked = new Set(session.ticked.filter((id) => this.find(id)));
+            $('combine').checked = session.combine;
+            $('combinedName').value = session.combinedName || 'Combined documents';
+            this.select(this.find(session.current) ? session.current : session.docs[0].id);
+
+            const notes = [];
+            if (counts.added) notes.push(`${counts.added} added`);
+            if (counts.updated) notes.push(`${counts.updated} updated`);
+            if (counts.kept) notes.push(`${counts.kept} already up to date here`);
+            if (counts.both) notes.push(`${counts.both} changed in both places, so both versions were kept`);
+            this.showStatus(`Opened session: ${notes.join(', ')}.`, 'success', {
+                label: 'Undo',
+                run: () => this.undoOpenSession(before, applied)
+            });
+            return true;
+        }
+
+        /* Session documents come first, in the session's order. Nothing here is ever dropped. */
+        mergeSession(incoming) {
+            const counts = { added: 0, updated: 0, kept: 0, both: 0 };
+            const arranged = [];
+            const insert = (doc) => {
+                doc.name = this.uniqueName(doc.name, doc.id);
+                doc.synced = doc.updated;
+                this.docs.push(doc);
+                arranged.push(doc);
+            };
+            for (const theirs of incoming) {
+                const ours = this.find(theirs.id);
+                if (!ours) {
+                    insert(theirs);
+                    counts.added++;
+                    continue;
+                }
+                arranged.push(ours);
+                const seen = ours.synced || 0;
+                if (ours.name === theirs.name && ours.content === theirs.content) {
+                    ours.updated = ours.synced = Math.max(ours.updated, theirs.updated);
+                    counts.kept++;
+                } else if (theirs.updated <= seen) {
+                    counts.kept++; // ours was made from this version or a later one
+                } else if (ours.updated === seen) {
+                    ours.name = this.uniqueName(theirs.name, ours.id);
+                    ours.content = theirs.content;
+                    ours.updated = ours.synced = theirs.updated;
+                    counts.updated++;
+                } else {
+                    ours.synced = theirs.updated; // so opening this file again adds no second copy
+                    insert({ ...theirs, id: this.newId(), name: `${theirs.name.slice(0, 100)} (from session)` });
+                    counts.both++;
+                }
+            }
+            const placed = new Set(arranged);
+            return { arranged: arranged.concat(this.docs.filter((d) => !placed.has(d))), counts };
+        }
+
+        /* Documents edited or created after the session was opened stay as they are. */
+        async undoOpenSession(before, applied) {
+            const untouched = (d) => applied.get(d.id) === d.updated;
+            const removed = this.docs.filter((d) => !before.docs.has(d.id) && untouched(d)).map((d) => d.id);
+            this.docs = this.docs.filter((d) => !removed.includes(d.id))
+                .map((d) => (before.docs.has(d.id) && untouched(d) ? before.docs.get(d.id) : d))
+                .sort((a, b) => a.order - b.order);
+            this.docs.forEach((d) => this.markDirty(d));
+            removed.forEach((id) => this.dirty.delete(id));
+            this.ticked = new Set([...before.ticked].filter((id) => this.find(id)));
+            $('combine').checked = before.combine;
+            $('combinedName').value = before.combinedName;
+            this.select(this.find(before.current) ? before.current : this.docs[0] && this.docs[0].id);
+            if (await this.persist(() => this.store.remove(removed))) {
+                this.showStatus('Put your documents back as they were', 'success');
+            }
         }
 
         setupDragAndDrop() {
@@ -576,7 +722,9 @@
                 await this.importFiles(files);
             });
             [$('newDoc'), $('newDocEmpty')].forEach((b) => b.addEventListener('click', () => this.createDocument()));
-            [$('openFiles'), $('openFilesEmpty')].forEach((b) => b.addEventListener('click', () => $('fileInput').click()));
+            [$('openFiles'), $('openFilesEmpty')].forEach((b) => b.addEventListener('click', () => this.pickFiles('.md,.markdown,.txt')));
+            document.querySelectorAll('[data-session="save"]').forEach((b) => b.addEventListener('click', () => this.saveSession()));
+            document.querySelectorAll('[data-session="open"]').forEach((b) => b.addEventListener('click', () => this.pickFiles('.json')));
             VIEWS.forEach((view) => {
                 const collapse = document.querySelector(`[data-collapse="${view}"]`);
                 const expand = document.querySelector(`[data-expand="${view}"]`);

@@ -6,6 +6,7 @@ Markdown Pro: write, organize, combine and export Markdown documents in the brow
 
 - Drag in one or many `.md`, `.markdown` or `.txt` files
 - Create, search, rename, edit, reorder and delete documents (saved in your browser, never uploaded)
+- Save a session (all documents and export choices) to a JSON file and open it in another browser
 - Collapse the documents, editor or preview view to give the others more room
 - Export to PDF, Word (`.docx`), or both at once with **Export All**
 - Tick several documents to combine them into one file, or export each one separately

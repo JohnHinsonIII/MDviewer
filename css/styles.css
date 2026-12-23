@@ -602,6 +602,29 @@ a.logo {
     margin-top: 1rem;
 }
 
+/* ---------- Session ---------- */
+
+.session {
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border);
+}
+
+.session-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.session-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 0.5rem 0.6rem;
+    font-size: 0.82rem;
+    white-space: nowrap;
+}
+
 /* ---------- Editor and preview ---------- */
 
 @media (min-width: 1101px) {
