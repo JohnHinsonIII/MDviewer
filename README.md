@@ -13,4 +13,6 @@ Markdown Pro: write, organize, combine and export Markdown documents in the brow
 
 It is a static site with no build step. Open `index.html` directly, or serve the folder with any web server. GitHub Pages publishes `main`.
 
+When you change anything in `css/` or `js/`, raise the `?v=` number on every link in `index.html` and `about.html`. Browsers keep files for up to 10 minutes, and a new number stops them from running an old script with a new page.
+
 Developed by [John Hinson](https://github.com/JohnHinsonIII).

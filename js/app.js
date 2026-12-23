@@ -3,9 +3,11 @@
 
     const FILE_TYPES = /\.(md|markdown|txt)$/i;
     const SESSION_TYPE = /\.json$/i;
+    /* The ?v= this script was loaded with, so files it loads later are from the same release. */
+    const RELEASE = new URL(document.currentScript.src).search;
     const EXPORT_LIBS = {
-        pdf: ['vendor/html2canvas.min.js', 'vendor/jspdf.umd.min.js', 'js/export-pdf.js'],
-        word: ['vendor/docx.iife.js', 'js/export-word.js'],
+        pdf: ['vendor/html2canvas.min.js', 'vendor/jspdf.umd.min.js', 'js/export-pdf.js' + RELEASE],
+        word: ['vendor/docx.iife.js', 'js/export-word.js' + RELEASE],
         zip: ['vendor/fflate.umd.js']
     };
     const VIEWS = ['library', 'editor', 'preview'];
