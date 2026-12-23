@@ -33,10 +33,16 @@
         </header>
 
         <main class="main-content fade-in">
-            <aside class="panel library" aria-label="Documents">
+            <aside class="panel library" data-view="library" aria-label="Documents">
+                <button class="panel-strip" data-expand="library" aria-expanded="false" aria-label="Expand Documents" title="Expand Documents" hidden>
+                    <span class="panel-arrow" aria-hidden="true">»</span>
+                    <span aria-hidden="true">📚</span>
+                    <span class="panel-strip-label">Documents</span>
+                </button>
                 <div class="panel-header">
                     <h2 class="panel-title">📚 Documents</h2>
                     <span id="docCount" class="word-count"></span>
+                    <button class="panel-collapse panel-arrow" data-collapse="library" aria-expanded="true" aria-label="Collapse Documents" title="Collapse Documents">«</button>
                 </div>
                 <input type="search" id="docSearch" class="text-input" placeholder="Search" aria-label="Search documents">
                 <p id="listEmpty" class="list-empty" hidden></p>
@@ -44,11 +50,17 @@
                 <p class="library-note">Tick documents to export them together. Combined files follow this order.</p>
             </aside>
 
-            <section class="panel editor-container" aria-label="Editor">
+            <section class="panel editor-container" data-view="editor" aria-label="Editor">
+                <button class="panel-strip" data-expand="editor" aria-expanded="false" aria-label="Expand Editor" title="Expand Editor" hidden>
+                    <span class="panel-arrow" aria-hidden="true">»</span>
+                    <span aria-hidden="true">✏️</span>
+                    <span class="panel-strip-label">Editor</span>
+                </button>
                 <div class="panel-header">
                     <h2 id="noDocTitle" class="panel-title">✏️ Markdown Editor</h2>
                     <input type="text" id="docName" class="doc-name" aria-label="Document name" maxlength="120" hidden>
                     <div class="word-count"><span id="wordCount">0 words</span><br><span id="saveState"></span></div>
+                    <button class="panel-collapse panel-arrow" data-collapse="editor" aria-expanded="true" aria-label="Collapse Editor" title="Collapse Editor">«</button>
                 </div>
                 <div id="dropZone" class="drop-zone">
                     <div class="drop-zone-icon">📄</div>
@@ -80,9 +92,15 @@ console.log('Hello, Markdown!');
 [Link example](https://example.com)"></textarea>
             </section>
 
-            <section class="panel preview-container" aria-label="Preview">
+            <section class="panel preview-container" data-view="preview" aria-label="Preview">
+                <button class="panel-strip" data-expand="preview" aria-expanded="false" aria-label="Expand Preview" title="Expand Preview" hidden>
+                    <span class="panel-arrow" aria-hidden="true">«</span>
+                    <span aria-hidden="true">👁️</span>
+                    <span class="panel-strip-label">Preview</span>
+                </button>
                 <div class="panel-header">
                     <h2 class="panel-title">👁️ Live Preview</h2>
+                    <button class="panel-collapse panel-arrow" data-collapse="preview" aria-expanded="true" aria-label="Collapse Preview" title="Collapse Preview">»</button>
                 </div>
                 <div id="markdownPreview" class="markdown-preview"></div>
             </section>
