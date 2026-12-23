@@ -4,494 +4,62 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Markdown Viewer & Exporter</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/4.3.0/marked.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
-    <style>
-        :root {
-            --primary-color: #3b82f6;
-            --secondary-color: #1e293b;
-            --accent-color: #f59e0b;
-            --success-color: #10b981;
-            --background: #0f172a;
-            --surface: #1e293b;
-            --surface-light: #334155;
-            --text-primary: #f1f5f9;
-            --text-secondary: #94a3b8;
-            --border: #475569;
-            --shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3), 0 10px 10px -5px rgba(0, 0, 0, 0.2);
-        }
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, var(--background) 0%, #1a202c 100%);
-            color: var(--text-primary);
-            min-height: 100vh;
-            overflow-x: hidden;
-        }
-
-        .container {
-            max-width: 100vw;
-            margin: 0 auto;
-            display: flex;
-            flex-direction: column;
-            min-height: 100vh;
-        }
-
-        .header {
-            background: var(--surface);
-            backdrop-filter: blur(20px);
-            border-bottom: 1px solid var(--border);
-            padding: 1rem 2rem;
-            position: sticky;
-            top: 0;
-            z-index: 1000;
-            box-shadow: var(--shadow);
-        }
-
-        .header-content {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 1rem;
-        }
-
-        .logo {
-            font-size: 1.5rem;
-            font-weight: bold;
-            background: linear-gradient(45deg, var(--primary-color), var(--accent-color));
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-
-        .controls {
-            display: flex;
-            gap: 0.75rem;
-            flex-wrap: wrap;
-            align-items: center;
-        }
-
-        .file-input-wrapper {
-            position: relative;
-            overflow: hidden;
-            display: inline-block;
-        }
-
-        .file-input {
-            position: absolute;
-            left: -9999px;
-            opacity: 0;
-        }
-
-        .btn {
-            padding: 0.75rem 1.5rem;
-            border: none;
-            border-radius: 12px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-            font-size: 0.9rem;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
-        }
-
-        .btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 15px -3px rgba(0, 0, 0, 0.4);
-        }
-
-        .btn-primary {
-            background: linear-gradient(45deg, var(--primary-color), #6366f1);
-            color: white;
-        }
-
-        .btn-success {
-            background: linear-gradient(45deg, var(--success-color), #059669);
-            color: white;
-        }
-
-        .btn-warning {
-            background: linear-gradient(45deg, var(--accent-color), #f59e0b);
-            color: white;
-        }
-
-        .main-content {
-            flex: 1;
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 2rem;
-            padding: 2rem;
-            min-height: calc(100vh - 100px);
-        }
-
-        .panel {
-            background: var(--surface);
-            border-radius: 20px;
-            padding: 2rem;
-            border: 1px solid var(--border);
-            box-shadow: var(--shadow);
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .panel-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 1.5rem;
-            padding-bottom: 1rem;
-            border-bottom: 1px solid var(--border);
-        }
-
-        .panel-title {
-            font-size: 1.2rem;
-            font-weight: 600;
-            color: var(--text-primary);
-        }
-
-        .editor-container {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .markdown-editor {
-            width: 100%;
-            flex: 1;
-            background: var(--background);
-            border: 2px solid var(--border);
-            border-radius: 12px;
-            padding: 1.5rem;
-            color: var(--text-primary);
-            font-family: 'JetBrains Mono', 'Fira Code', monospace;
-            font-size: 14px;
-            line-height: 1.6;
-            resize: none;
-            outline: none;
-            transition: border-color 0.3s ease;
-            min-height: 400px;
-        }
-
-        .markdown-editor:focus {
-            border-color: var(--primary-color);
-            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-        }
-
-        .markdown-editor::placeholder {
-            color: var(--text-secondary);
-        }
-
-        .preview-container {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .markdown-preview {
-            flex: 1;
-            background: white;
-            border-radius: 12px;
-            padding: 2rem;
-            overflow-y: auto;
-            border: 2px solid var(--border);
-            color: #1f2937;
-            font-family: 'Georgia', serif;
-            line-height: 1.7;
-            min-height: 400px;
-        }
-
-        .markdown-preview h1,
-        .markdown-preview h2,
-        .markdown-preview h3,
-        .markdown-preview h4,
-        .markdown-preview h5,
-        .markdown-preview h6 {
-            margin: 1.5rem 0 1rem 0;
-            color: #1f2937;
-            font-weight: 700;
-        }
-
-        .markdown-preview h1 { font-size: 2.2rem; border-bottom: 3px solid #e5e7eb; padding-bottom: 0.5rem; }
-        .markdown-preview h2 { font-size: 1.8rem; border-bottom: 2px solid #e5e7eb; padding-bottom: 0.3rem; }
-        .markdown-preview h3 { font-size: 1.5rem; }
-        .markdown-preview h4 { font-size: 1.3rem; }
-        .markdown-preview h5 { font-size: 1.1rem; }
-        .markdown-preview h6 { font-size: 1rem; }
-
-        .markdown-preview p {
-            margin: 1rem 0;
-            text-align: justify;
-        }
-
-        .markdown-preview ul,
-        .markdown-preview ol {
-            margin: 1rem 0;
-            padding-left: 2rem;
-        }
-
-        .markdown-preview li {
-            margin: 0.5rem 0;
-        }
-
-        .markdown-preview blockquote {
-            border-left: 4px solid var(--primary-color);
-            margin: 1.5rem 0;
-            padding: 1rem 1.5rem;
-            background: #f8fafc;
-            border-radius: 0 8px 8px 0;
-            font-style: italic;
-        }
-
-        .markdown-preview code {
-            background: #f1f5f9;
-            padding: 0.2rem 0.4rem;
-            border-radius: 4px;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.9em;
-            color: #e11d48;
-        }
-
-        .markdown-preview pre {
-            background: #1e293b;
-            color: #f1f5f9;
-            padding: 1.5rem;
-            border-radius: 12px;
-            overflow-x: auto;
-            margin: 1.5rem 0;
-            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3);
-        }
-
-        .markdown-preview pre code {
-            background: none;
-            padding: 0;
-            color: inherit;
-        }
-
-        .markdown-preview table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 1.5rem 0;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-            border-radius: 8px;
-            overflow: hidden;
-        }
-
-        .markdown-preview th,
-        .markdown-preview td {
-            padding: 0.75rem 1rem;
-            text-align: left;
-            border-bottom: 1px solid #e5e7eb;
-        }
-
-        .markdown-preview th {
-            background: var(--primary-color);
-            color: white;
-            font-weight: 600;
-        }
-
-        .markdown-preview tr:nth-child(even) {
-            background: #f8fafc;
-        }
-
-        .markdown-preview img {
-            max-width: 100%;
-            height: auto;
-            border-radius: 8px;
-            margin: 1rem 0;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-        }
-
-        .markdown-preview a {
-            color: var(--primary-color);
-            text-decoration: none;
-            font-weight: 500;
-            transition: color 0.3s ease;
-        }
-
-        .markdown-preview a:hover {
-            color: #1d4ed8;
-            text-decoration: underline;
-        }
-
-        .drop-zone {
-            border: 3px dashed var(--border);
-            border-radius: 16px;
-            padding: 3rem;
-            text-align: center;
-            transition: all 0.3s ease;
-            background: linear-gradient(135deg, var(--surface-light) 0%, var(--surface) 100%);
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            min-height: 300px;
-        }
-
-        .drop-zone.drag-over {
-            border-color: var(--primary-color);
-            background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(99, 102, 241, 0.05) 100%);
-            transform: scale(1.02);
-        }
-
-        .drop-zone-icon {
-            font-size: 3rem;
-            margin-bottom: 1rem;
-            opacity: 0.7;
-        }
-
-        .drop-zone-text {
-            font-size: 1.1rem;
-            margin-bottom: 0.5rem;
-            font-weight: 600;
-        }
-
-        .drop-zone-subtext {
-            color: var(--text-secondary);
-            font-size: 0.9rem;
-        }
-
-        .status-bar {
-            position: fixed;
-            bottom: 20px;
-            right: 20px;
-            background: var(--surface);
-            padding: 0.75rem 1.5rem;
-            border-radius: 50px;
-            border: 1px solid var(--border);
-            box-shadow: var(--shadow);
-            font-size: 0.9rem;
-            opacity: 0;
-            transform: translateY(20px);
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        .status-bar.show {
-            opacity: 1;
-            transform: translateY(0);
-        }
-
-        .word-count {
-            color: var(--text-secondary);
-            font-size: 0.8rem;
-            margin-top: 0.5rem;
-        }
-
-        @media (max-width: 1024px) {
-            .main-content {
-                grid-template-columns: 1fr;
-                gap: 1rem;
-                padding: 1rem;
-            }
-            
-            .header {
-                padding: 1rem;
-            }
-            
-            .controls {
-                width: 100%;
-                justify-content: center;
-            }
-            
-            .panel {
-                padding: 1rem;
-            }
-        }
-
-        @media (max-width: 768px) {
-            .btn {
-                padding: 0.5rem 1rem;
-                font-size: 0.8rem;
-            }
-            
-            .logo {
-                font-size: 1.2rem;
-            }
-            
-            .markdown-editor,
-            .markdown-preview {
-                padding: 1rem;
-                min-height: 300px;
-            }
-        }
-
-        .fade-in {
-            animation: fadeIn 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        @keyframes fadeIn {
-            from {
-                opacity: 0;
-                transform: translateY(20px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        .pulse {
-            animation: pulse 2s infinite;
-        }
-
-        @keyframes pulse {
-            0%, 100% {
-                opacity: 1;
-            }
-            50% {
-                opacity: 0.7;
-            }
-        }
-    </style>
+    <meta name="description" content="Write, organize and combine Markdown documents, then export them to PDF and Word.">
+    <link href="vendor/prism-tomorrow.min.css" rel="stylesheet">
+    <link href="css/styles.css" rel="stylesheet">
 </head>
 <body>
     <div class="container">
         <header class="header">
             <div class="header-content">
-                <div class="logo">📝 Markdown Pro</div>
+                <div class="logo"><span>📝</span> Markdown Pro</div>
                 <div class="controls">
-                    <div class="file-input-wrapper">
-                        <input type="file" id="fileInput" class="file-input" accept=".md,.markdown,.txt">
-                        <label for="fileInput" class="btn btn-primary">
-                            📁 Open File
-                        </label>
-                    </div>
-                    <button id="exportPdf" class="btn btn-success">
-                        📄 Export PDF
-                    </button>
-                    <button id="exportWord" class="btn btn-warning">
-                        📝 Export Word
-                    </button>
+                    <button id="newDoc" class="btn btn-quiet">➕ New</button>
+                    <button id="openFiles" class="btn btn-primary">📁 Open Files</button>
+                    <input type="file" id="fileInput" accept=".md,.markdown,.txt" multiple hidden>
+                    <button id="exportPdf" class="btn btn-success" disabled>📄 Export PDF</button>
+                    <button id="exportWord" class="btn btn-warning" disabled>📝 Export Word</button>
+                    <button id="exportAll" class="btn btn-all" title="Create the PDF and the Word file together" disabled>📦 Export All</button>
+                    <a href="about.html" class="nav-link">About</a>
                 </div>
+            </div>
+            <div id="exportBar" class="export-bar" hidden>
+                <span id="exportCount"></span>
+                <label id="combineLabel"><input type="checkbox" id="combine" checked> Combine into one file</label>
+                <input type="text" id="combinedName" class="text-input" value="Combined documents" aria-label="Combined file name" maxlength="120">
+                <button id="clearTicked" class="link-btn">Clear ticks</button>
+                <button id="deleteTicked" class="link-btn danger">Delete ticked</button>
             </div>
         </header>
 
-        <main class="main-content">
-            <div class="panel editor-container">
+        <main class="main-content fade-in">
+            <aside class="panel library" aria-label="Documents">
                 <div class="panel-header">
-                    <h2 class="panel-title">✏️ Markdown Editor</h2>
-                    <div class="word-count" id="wordCount">0 words</div>
+                    <h2 class="panel-title">📚 Documents</h2>
+                    <span id="docCount" class="word-count"></span>
+                </div>
+                <input type="search" id="docSearch" class="text-input" placeholder="Search" aria-label="Search documents">
+                <p id="listEmpty" class="list-empty" hidden></p>
+                <ul id="docList" class="doc-list"></ul>
+                <p class="library-note">Tick documents to export them together. Combined files follow this order.</p>
+            </aside>
+
+            <section class="panel editor-container" aria-label="Editor">
+                <div class="panel-header">
+                    <h2 id="noDocTitle" class="panel-title">✏️ Markdown Editor</h2>
+                    <input type="text" id="docName" class="doc-name" aria-label="Document name" maxlength="120" hidden>
+                    <div class="word-count"><span id="wordCount">0 words</span><br><span id="saveState"></span></div>
                 </div>
                 <div id="dropZone" class="drop-zone">
                     <div class="drop-zone-icon">📄</div>
-                    <div class="drop-zone-text">Drop your Markdown file here</div>
-                    <div class="drop-zone-subtext">Or click "Open File" to browse</div>
+                    <div class="drop-zone-text">Drop one or more Markdown files here</div>
+                    <div class="drop-zone-subtext">Documents stay in this browser and are never uploaded.</div>
+                    <div class="drop-zone-actions">
+                        <button id="openFilesEmpty" class="btn btn-primary">📁 Open Files</button>
+                        <button id="newDocEmpty" class="btn btn-quiet">➕ New Document</button>
+                    </div>
                 </div>
-                <textarea id="markdownEditor" class="markdown-editor" placeholder="# Start writing your markdown here...
+                <textarea id="markdownEditor" class="markdown-editor" aria-label="Markdown text" hidden placeholder="# Start writing your markdown here...
 
 ## Features
 - Live preview
@@ -510,283 +78,47 @@ console.log('Hello, Markdown!');
 **Bold text** and *italic text*
 
 [Link example](https://example.com)"></textarea>
-            </div>
+            </section>
 
-            <div class="panel preview-container">
+            <section class="panel preview-container" aria-label="Preview">
                 <div class="panel-header">
                     <h2 class="panel-title">👁️ Live Preview</h2>
                 </div>
                 <div id="markdownPreview" class="markdown-preview"></div>
-            </div>
+            </section>
         </main>
     </div>
 
-    <div id="statusBar" class="status-bar"></div>
+    <div class="drop-overlay" aria-hidden="true"><div>Drop your Markdown files to open them</div></div>
 
-    <script>
-        class MarkdownViewer {
-            constructor() {
-                this.editor = document.getElementById('markdownEditor');
-                this.preview = document.getElementById('markdownPreview');
-                this.fileInput = document.getElementById('fileInput');
-                this.dropZone = document.getElementById('dropZone');
-                this.wordCount = document.getElementById('wordCount');
-                this.statusBar = document.getElementById('statusBar');
-                this.exportPdfBtn = document.getElementById('exportPdf');
-                this.exportWordBtn = document.getElementById('exportWord');
-                
-                this.currentFileName = 'document';
-                
-                this.init();
-            }
+    <div id="statusBar" class="status-bar" role="status">
+        <span id="statusText"></span>
+        <button id="statusAction" class="link-btn" hidden></button>
+        <progress id="statusProgress" max="1" value="0" aria-label="Progress" hidden></progress>
+    </div>
 
-            init() {
-                this.setupEventListeners();
-                this.setupDragAndDrop();
-                this.updatePreview();
-                this.updateWordCount();
-                
-                // Initial animation
-                document.querySelector('.main-content').classList.add('fade-in');
-            }
+    <template id="docRow">
+        <li class="doc-row">
+            <input type="checkbox" data-part="tick">
+            <button class="doc-open" data-part="open">
+                <span class="doc-title" data-part="name"></span>
+                <span class="doc-date" data-part="date"></span>
+            </button>
+            <span class="doc-actions">
+                <button data-part="up">↑</button>
+                <button data-part="down">↓</button>
+                <button data-part="rename">✎</button>
+                <button data-part="delete">✕</button>
+            </span>
+        </li>
+    </template>
 
-            setupEventListeners() {
-                this.editor.addEventListener('input', () => {
-                    this.updatePreview();
-                    this.updateWordCount();
-                });
-
-                this.fileInput.addEventListener('change', (e) => {
-                    this.handleFileSelect(e.target.files[0]);
-                });
-
-                this.exportPdfBtn.addEventListener('click', () => {
-                    this.exportToPdf();
-                });
-
-                this.exportWordBtn.addEventListener('click', () => {
-                    this.exportToWord();
-                });
-
-                // Auto-hide drop zone when typing
-                this.editor.addEventListener('focus', () => {
-                    if (this.editor.value.trim()) {
-                        this.hideDropZone();
-                    }
-                });
-            }
-
-            setupDragAndDrop() {
-                ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
-                    this.dropZone.addEventListener(eventName, (e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                    });
-                });
-
-                ['dragenter', 'dragover'].forEach(eventName => {
-                    this.dropZone.addEventListener(eventName, () => {
-                        this.dropZone.classList.add('drag-over');
-                    });
-                });
-
-                ['dragleave', 'drop'].forEach(eventName => {
-                    this.dropZone.addEventListener(eventName, () => {
-                        this.dropZone.classList.remove('drag-over');
-                    });
-                });
-
-                this.dropZone.addEventListener('drop', (e) => {
-                    const files = e.dataTransfer.files;
-                    if (files.length > 0) {
-                        this.handleFileSelect(files[0]);
-                    }
-                });
-            }
-
-            handleFileSelect(file) {
-                if (!file) return;
-
-                if (file.name.match(/\.(md|markdown|txt)$/i)) {
-                    this.currentFileName = file.name.replace(/\.(md|markdown|txt)$/i, '');
-                    
-                    const reader = new FileReader();
-                    reader.onload = (e) => {
-                        this.editor.value = e.target.result;
-                        this.updatePreview();
-                        this.updateWordCount();
-                        this.hideDropZone();
-                        this.showStatus('File loaded successfully! ✨', 'success');
-                    };
-                    reader.readAsText(file);
-                } else {
-                    this.showStatus('Please select a valid Markdown file (.md, .markdown, .txt)', 'error');
-                }
-            }
-
-            hideDropZone() {
-                this.dropZone.style.display = 'none';
-                this.editor.style.display = 'block';
-            }
-
-            showDropZone() {
-                this.dropZone.style.display = 'flex';
-                this.editor.style.display = 'none';
-            }
-
-            updatePreview() {
-                const markdownText = this.editor.value;
-                
-                if (markdownText.trim() === '') {
-                    this.preview.innerHTML = '<div style="text-align: center; color: #94a3b8; padding: 2rem;">Start typing to see the preview...</div>';
-                    if (this.editor.style.display !== 'none') {
-                        this.showDropZone();
-                    }
-                    return;
-                }
-
-                if (this.dropZone.style.display !== 'none') {
-                    this.hideDropZone();
-                }
-
-                try {
-                    const html = marked.parse(markdownText, {
-                        breaks: true,
-                        gfm: true,
-                        highlight: function(code, lang) {
-                            if (lang && window.Prism && window.Prism.languages[lang]) {
-                                return window.Prism.highlight(code, window.Prism.languages[lang], lang);
-                            }
-                            return code;
-                        }
-                    });
-                    
-                    this.preview.innerHTML = html;
-                    
-                    // Re-highlight code blocks
-                    if (window.Prism) {
-                        window.Prism.highlightAllUnder(this.preview);
-                    }
-                } catch (error) {
-                    this.preview.innerHTML = '<div style="color: #ef4444; padding: 1rem;">Error parsing Markdown: ' + error.message + '</div>';
-                }
-            }
-
-            updateWordCount() {
-                const text = this.editor.value.trim();
-                const words = text ? text.split(/\s+/).length : 0;
-                const chars = text.length;
-                this.wordCount.textContent = `${words} words • ${chars} characters`;
-            }
-
-            async exportToPdf() {
-                try {
-                    this.showStatus('Generating PDF... ⏳', 'info');
-                    
-                    const element = this.preview;
-                    const opt = {
-                        margin: [0.5, 0.5, 0.5, 0.5],
-                        filename: `${this.currentFileName}.pdf`,
-                        image: { type: 'jpeg', quality: 0.98 },
-                        html2canvas: { 
-                            scale: 2,
-                            useCORS: true,
-                            allowTaint: true,
-                            backgroundColor: '#ffffff'
-                        },
-                        jsPDF: { 
-                            unit: 'in', 
-                            format: 'a4', 
-                            orientation: 'portrait',
-                            compress: true
-                        }
-                    };
-
-                    await html2pdf().set(opt).from(element).save();
-                    this.showStatus('PDF exported successfully! 📄', 'success');
-                } catch (error) {
-                    this.showStatus('Error exporting PDF: ' + error.message, 'error');
-                    console.error('PDF export error:', error);
-                }
-            }
-
-            exportToWord() {
-                try {
-                    this.showStatus('Generating Word document... ⏳', 'info');
-                    
-                    const htmlContent = `
-                        <!DOCTYPE html>
-                        <html>
-                        <head>
-                            <meta charset="UTF-8">
-                            <style>
-                                body { 
-                                    font-family: 'Times New Roman', serif; 
-                                    line-height: 1.6; 
-                                    color: #000; 
-                                    max-width: 8.5in;
-                                    margin: 1in auto;
-                                    padding: 0;
-                                    background: white;
-                                }
-                                h1, h2, h3, h4, h5, h6 { color: #2563eb; margin: 1em 0 0.5em 0; }
-                                p { margin: 0.5em 0; text-align: justify; }
-                                pre { background: #f5f5f5; padding: 1em; border: 1px solid #ddd; border-radius: 4px; }
-                                blockquote { border-left: 4px solid #2563eb; margin: 1em 0; padding: 0.5em 1em; background: #f8f9fa; }
-                                table { border-collapse: collapse; width: 100%; margin: 1em 0; }
-                                th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-                                th { background: #f2f2f2; font-weight: bold; }
-                                code { background: #f5f5f5; padding: 2px 4px; border-radius: 3px; font-family: 'Courier New', monospace; }
-                            </style>
-                        </head>
-                        <body>${this.preview.innerHTML}</body>
-                        </html>
-                    `;
-
-                    const blob = new Blob([htmlContent], {
-                        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-                    });
-
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    a.download = `${this.currentFileName}.doc`;
-                    document.body.appendChild(a);
-                    a.click();
-                    document.body.removeChild(a);
-                    URL.revokeObjectURL(url);
-
-                    this.showStatus('Word document exported successfully! 📝', 'success');
-                } catch (error) {
-                    this.showStatus('Error exporting Word document: ' + error.message, 'error');
-                    console.error('Word export error:', error);
-                }
-            }
-
-            showStatus(message, type = 'info') {
-                this.statusBar.textContent = message;
-                this.statusBar.className = `status-bar show ${type}`;
-                
-                setTimeout(() => {
-                    this.statusBar.classList.remove('show');
-                }, 3000);
-            }
-        }
-
-        // Initialize the application when DOM is loaded
-        document.addEventListener('DOMContentLoaded', () => {
-            new MarkdownViewer();
-        });
-
-        // Add some loading animation
-        window.addEventListener('load', () => {
-            document.body.style.opacity = '0';
-            document.body.style.transition = 'opacity 0.5s ease';
-            
-            setTimeout(() => {
-                document.body.style.opacity = '1';
-            }, 100);
-        });
-    </script>
+    <script src="vendor/marked.min.js"></script>
+    <script src="vendor/purify.min.js"></script>
+    <script>window.Prism = { manual: true };</script>
+    <script src="vendor/prism.min.js"></script>
+    <script src="js/store.js"></script>
+    <script src="js/render.js"></script>
+    <script src="js/app.js"></script>
 </body>
 </html>
