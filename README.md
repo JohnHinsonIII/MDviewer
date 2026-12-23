@@ -11,4 +11,4 @@ Markdown Pro: write, organize, combine and export Markdown documents in the brow
 
 It is a static site with no build step. Open `index.html` directly, or serve the folder with any web server. GitHub Pages publishes `main`.
 
-Developed by [John Hinson III](https://github.com/JohnHinsonIII).
+Developed by [John Hinson](https://github.com/JohnHinsonIII).
