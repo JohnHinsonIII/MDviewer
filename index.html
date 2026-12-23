@@ -48,6 +48,13 @@
                 <p id="listEmpty" class="list-empty" hidden></p>
                 <ul id="docList" class="doc-list"></ul>
                 <p class="library-note">Tick documents to export them together. Combined files follow this order.</p>
+                <div class="session" role="group" aria-label="Session">
+                    <div class="session-actions">
+                        <button class="btn btn-quiet" data-session="save">💾 Save session</button>
+                        <button class="btn btn-quiet" data-session="open">📂 Open session</button>
+                    </div>
+                    <p class="library-note">Save all documents to a file, then open it in another browser.</p>
+                </div>
             </aside>
 
             <section class="panel editor-container" data-view="editor" aria-label="Editor">
@@ -69,6 +76,7 @@
                     <div class="drop-zone-actions">
                         <button id="openFilesEmpty" class="btn btn-primary">📁 Open Files</button>
                         <button id="newDocEmpty" class="btn btn-quiet">➕ New Document</button>
+                        <button class="btn btn-quiet" data-session="open">📂 Open Session</button>
                     </div>
                 </div>
                 <textarea id="markdownEditor" class="markdown-editor" aria-label="Markdown text" hidden placeholder="# Start writing your markdown here...
@@ -107,7 +115,7 @@ console.log('Hello, Markdown!');
         </main>
     </div>
 
-    <div class="drop-overlay" aria-hidden="true"><div>Drop your Markdown files to open them</div></div>
+    <div class="drop-overlay" aria-hidden="true"><div>Drop Markdown or session files to open them</div></div>
 
     <div id="statusBar" class="status-bar" role="status">
         <span id="statusText"></span>
@@ -136,6 +144,7 @@ console.log('Hello, Markdown!');
     <script>window.Prism = { manual: true };</script>
     <script src="vendor/prism.min.js"></script>
     <script src="js/store.js"></script>
+    <script src="js/session.js"></script>
     <script src="js/render.js"></script>
     <script src="js/app.js"></script>
 </body>
